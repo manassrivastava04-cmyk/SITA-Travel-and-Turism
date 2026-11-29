@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Wanderly Travel — Explore With Us</title>
+  <title>SITA Tour &amp; Travels | Wanderly Travel</title>
   <style>
     :root{
       --accent:#1e90ff;
@@ -22,6 +22,8 @@
     .brand{display:flex;align-items:center;gap:.6rem;font-weight:700}
     .brand .logo{width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:grid;place-items:center;color:white;font-weight:800}
     .menu{display:flex;gap:.6rem}
+    .menu-toggle{display:none;padding:.55rem .75rem;border:1px solid rgba(15,23,42,.12);border-radius:8px;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer}
+    .menu a:focus-visible,.menu-toggle:focus-visible,.btn:focus-visible,.cta:focus-visible{outline:3px solid rgba(30,144,255,.35);outline-offset:3px}
     .menu a{padding:.6rem .85rem;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:600}
     .menu a:hover{color:var(--accent);background:rgba(30,144,255,0.06)}
 
@@ -71,6 +73,9 @@
     .full{grid-column:1/-1}
     .small{font-size:.9rem;color:var(--muted)}
 
+    .booking-layout{margin-top:2rem;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,380px);gap:1rem;align-items:start}
+    #confirmation{display:none;margin-top:1rem;padding:1rem;background:#ecfdf5;border-radius:8px;border:1px solid rgba(16,185,129,.2)}
+    #confirmation:focus{outline:2px solid #10b981;outline-offset:2px}
     footer{padding:2rem 0;color:var(--muted)}
 
     /* Responsive */
@@ -78,7 +83,22 @@
       .hero{grid-template-columns:1fr}
       .itinerary{grid-template-columns:1fr}
       .reviews{grid-template-columns:1fr}
-      header .menu{display:none}
+      .menu-toggle{display:inline-flex;align-items:center;gap:.4rem}
+      header nav{position:relative;flex-wrap:wrap}
+      header .menu{display:none;position:absolute;top:calc(100% + .75rem);right:0;left:0;z-index:50;flex-direction:column;gap:.2rem;padding:.6rem;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:12px;box-shadow:var(--shadow)}
+      header .menu.is-open{display:flex}
+      header .menu a{display:block}
+      .booking-layout{grid-template-columns:1fr}
+    }
+    @media (max-width:560px){
+      .container{padding:.75rem}
+      .hero{padding:2rem 0}
+      .hero h1{font-size:1.65rem}
+      form .grid{grid-template-columns:1fr}
+      .full{grid-column:auto}
+      .pkg .actions{flex-wrap:wrap}
+      .pkg .actions .btn{flex:1}
+      .itinerary iframe,.itinerary video{height:210px}
     }
   </style>
 </head>
@@ -92,7 +112,8 @@
             Wanderly <div style="font-size:12px;color:var(--muted);font-weight:600">Travel & Tourism</div>
           </div>
         </div>
-        <div class="menu">
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-controls="site-menu" aria-expanded="false" aria-label="Open navigation menu">☰ Menu</button>
+        <div class="menu" id="site-menu">
           <a href="#home">Home</a>
           <a href="#destinations">Destination</a>
           <a href="#packages">Package</a>
@@ -200,7 +221,7 @@
       </div>
     </section>
 
-    <section id="booking" style="margin-top:2rem;display:grid;grid-template-columns:1fr 380px;gap:1rem;align-items:start">
+    <section id="booking" class="booking-layout">
       <div>
         <h2>Booking Form</h2>
         <form id="booking-form" onsubmit="submitBooking(event)">
@@ -217,9 +238,9 @@
               <label for="package">Choose package</label>
               <select id="package" name="package" required>
                 <option value="">-- Select a package --</option>
-                <option>Sunset Beach Escape</option>
-                <option>Alpine Adventure</option>
-                <option>Heritage City Break</option>
+                <option value="Sunset Beach Escape">Sunset Beach Escape</option>
+                <option value="Alpine Adventure">Alpine Adventure</option>
+                <option value="Heritage City Break">Heritage City Break</option>
               </select>
             </div>
             <div>
@@ -244,7 +265,7 @@
           </div>
         </form>
 
-        <div id="confirmation" style="display:none;margin-top:1rem;padding:1rem;background:#ecfdf5;border-radius:8px;border:1px solid rgba(16,185,129,0.12)"></div>
+        <div id="confirmation" role="status" aria-live="polite" tabindex="-1"></div>
       </div>
 
       <aside>
@@ -268,7 +289,7 @@
     <footer style="margin-top:2.5rem">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
         <div>
-          <strong>Wanderly</strong> — © <span id="year"></span>
+          <strong>SITA Tour &amp; Travels · Wanderly</strong> — © <span id="year"></span>
         </div>
         <div class="small"> Built for demonstration purposes.</div>
       </div>
@@ -278,38 +299,106 @@
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
 
-    function toggleItin(i){
-      const d = document.getElementById('itin-'+i);
-      if(d){ d.open = !d.open }
+    // Mobile navigation: open/close the menu and close it after a section is selected.
+    const menuToggle = document.getElementById('menu-toggle');
+    const siteMenu = document.getElementById('site-menu');
+
+    menuToggle.addEventListener('click', () => {
+      const isOpen = siteMenu.classList.toggle('is-open');
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+      menuToggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+      menuToggle.textContent = isOpen ? '✕ Close' : '☰ Menu';
+    });
+
+    siteMenu.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        siteMenu.classList.remove('is-open');
+        menuToggle.setAttribute('aria-expanded', 'false');
+        menuToggle.setAttribute('aria-label', 'Open navigation menu');
+        menuToggle.textContent = '☰ Menu';
+      });
+    });
+
+    // Prevent users from selecting a date in the past.
+    const dateInput = document.getElementById('travel-date');
+    const today = new Date();
+    const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000)
+      .toISOString().slice(0, 10);
+    dateInput.min = localToday;
+
+    function toggleItin(i) {
+      const details = document.getElementById('itin-' + i);
+      if (details) details.open = !details.open;
     }
 
-    function openBooking(pkg){
-      document.querySelector('#packages [selected]')?.removeAttribute('selected');
-      const sel = document.getElementById('package');
-      for(const opt of sel.options){ if(opt.value===pkg) opt.selected=true }
+    function openBooking(pkg) {
+      const select = document.getElementById('package');
+      select.value = pkg;
+      document.getElementById('booking').scrollIntoView({ behavior: 'smooth' });
       window.location.hash = '#booking';
-      document.getElementById('name').focus();
+      document.getElementById('name').focus({ preventScroll: true });
     }
 
-    function submitBooking(e){
-      e.preventDefault();
-      const form = e.target;
+    function createBookingReference() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return 'SITA-' + window.crypto.randomUUID().slice(0, 8).toUpperCase();
+      }
+      return 'SITA-' + Date.now().toString(36).toUpperCase();
+    }
+
+    function submitBooking(event) {
+      event.preventDefault();
+
+      const form = event.target;
+      if (!form.reportValidity()) return;
+
       const data = new FormData(form);
-      const details = {
-        name: data.get('name'),
-        email: data.get('email'),
-        package: data.get('package'),
-        date: data.get('date'),
+      const booking = {
+        reference: createBookingReference(),
+        name: String(data.get('name') || '').trim(),
+        email: String(data.get('email') || '').trim(),
+        package: String(data.get('package') || ''),
+        date: String(data.get('date') || ''),
         extras: data.getAll('extras'),
-        notes: data.get('notes')
+        notes: String(data.get('notes') || '').trim(),
+        createdAt: new Date().toISOString()
       };
-      const conf = document.getElementById('confirmation');
-      conf.style.display='block';
-      conf.innerHTML = `<strong>Thanks, ${escapeHtml(details.name)}!</strong> Your booking request for <em>${escapeHtml(details.package)}</em> on <strong>${escapeHtml(details.date)}</strong> has been received. We'll contact you at <strong>${escapeHtml(details.email)}</strong>.`;
-      form.reset();
-    }
 
-    function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]) }) }
+      // This demo stores requests in this browser only; it does not send them to a server.
+      let savedLocally = false;
+      try {
+        const existing = JSON.parse(localStorage.getItem('sitaBookings') || '[]');
+        const bookings = Array.isArray(existing) ? existing : [];
+        bookings.push(booking);
+        localStorage.setItem('sitaBookings', JSON.stringify(bookings));
+        savedLocally = true;
+      } catch (error) {
+        console.warn('This browser could not save the booking locally.', error);
+      }
+
+      const confirmation = document.getElementById('confirmation');
+      confirmation.replaceChildren();
+
+      const heading = document.createElement('strong');
+      heading.textContent = 'Thank you, ' + booking.name + '!';
+      const message = document.createElement('p');
+      message.textContent = 'Your request for ' + booking.package + ' on ' + booking.date +
+        ' has been prepared. Reference: ' + booking.reference + '.';
+      const storageNote = document.createElement('p');
+      storageNote.className = 'small';
+      storageNote.textContent = savedLocally
+        ? 'This request is saved in this browser on this device only. It has not been sent to SITA or stored on an online server.'
+        : 'This browser could not save the request. Please contact us directly to complete your booking.';
+      const contact = document.createElement('p');
+      contact.className = 'small';
+      contact.textContent = 'Contact: +91 9381228259 · manas14srivastava04@gmail.com';
+
+      confirmation.append(heading, message, storageNote, contact);
+      confirmation.style.display = 'block';
+      confirmation.focus();
+      form.reset();
+      dateInput.min = localToday;
+    }
   </script>
 </body>
 </html>
