@@ -1,0 +1,8 @@
+{
+  "name": "sita-tour-travels",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vercel dev"
+  }
+}
