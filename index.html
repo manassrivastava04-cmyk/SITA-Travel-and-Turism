@@ -242,6 +242,12 @@
         <article class="tool-card">
           <h3>Explore destinations</h3>
           <div id="travel-map" role="region" aria-label="Map of featured travel destinations">Map will appear here after Google Maps is configured.</div>
+          <div class="inline-fields" style="margin-top:.7rem">
+            <div><label for="route-from">From</label><select id="route-from"><option value="Paris, France">Paris</option><option value="Zurich, Switzerland">Zurich (Swiss Alps)</option><option value="Kyoto, Japan">Kyoto</option><option value="Bali, Indonesia">Bali</option></select></div>
+            <div><label for="route-to">To</label><select id="route-to"><option value="Zurich, Switzerland">Zurich (Swiss Alps)</option><option value="Paris, France">Paris</option><option value="Kyoto, Japan">Kyoto</option><option value="Bali, Indonesia">Bali</option></select></div>
+          </div>
+          <button type="button" id="route-button" style="margin-top:.5rem">Get driving directions</button>
+          <div class="tool-output" id="route-result" role="status" aria-live="polite">Choose two destinations to request a route. Long-distance or cross-country routes may not be available as driving directions.</div>
           <p class="small" id="map-status" aria-live="polite">Map setup status will appear here.</p>
         </article>
         <article class="tool-card">
@@ -468,6 +474,24 @@
             { title: "Paris, France", position: { lat: 48.8566, lng: 2.3522 } }
           ];
           locations.forEach(place => new google.maps.Marker({ map, position: place.position, title: place.title }));
+          const directionsService = new google.maps.DirectionsService();
+          const directionsRenderer = new google.maps.DirectionsRenderer({ map, suppressMarkers: false });
+          document.getElementById("route-button").addEventListener("click", () => {
+            const origin = document.getElementById("route-from").value;
+            const destination = document.getElementById("route-to").value;
+            const routeOutput = document.getElementById("route-result");
+            if (origin === destination) { routeOutput.textContent = "Choose two different destinations."; return; }
+            routeOutput.textContent = "Finding driving directions...";
+            directionsService.route({
+              origin, destination, travelMode: google.maps.TravelMode.DRIVING
+            }).then(result => {
+              directionsRenderer.setDirections(result);
+              const leg = result.routes?.[0]?.legs?.[0];
+              routeOutput.textContent = leg ? "Driving route: " + leg.distance.text + " · Estimated time: " + leg.duration.text : "Route found and shown on the map.";
+            }).catch(() => {
+              routeOutput.textContent = "No driving route is available between these destinations. Try nearby destinations or use an airline for international travel.";
+            });
+          });
           status.textContent = "Map loaded. Select a marker to explore a featured destination.";
         };
         const script = document.createElement("script");
