@@ -78,6 +78,18 @@
     #confirmation:focus{outline:2px solid #10b981;outline-offset:2px}
     footer{padding:2rem 0;color:var(--muted)}
 
+
+    .tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin:1rem 0 2rem}
+    .tool-card{background:#fff;padding:1rem;border-radius:12px;box-shadow:var(--shadow);min-width:0}
+    .tool-card input,.tool-card select,.tool-card button{font:inherit}
+    .tool-card input,.tool-card select{width:100%;padding:.65rem;border:1px solid rgba(15,23,42,.14);border-radius:8px;margin:.35rem 0 .7rem}
+    .tool-card button{padding:.6rem .9rem;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+    .tool-output{margin-top:.75rem;padding:.75rem;border-radius:8px;background:#f1f7ff;min-height:2.5rem;white-space:pre-wrap}
+    #travel-map{width:100%;height:320px;border-radius:10px;background:#eef4fa;display:grid;place-items:center;color:var(--muted);text-align:center;padding:1rem}
+    .chat-log{height:190px;overflow:auto;border:1px solid rgba(15,23,42,.1);border-radius:8px;padding:.7rem;background:#fbfdff;margin:.6rem 0}
+    .chat-line{margin:.35rem 0}.chat-line strong{color:var(--accent)}
+    .tool-card .inline-fields{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+
     /* Responsive */
     @media (max-width:880px){
       .hero{grid-template-columns:1fr}
@@ -117,6 +129,7 @@
           <a href="#home">Home</a>
           <a href="#destinations">Destination</a>
           <a href="#packages">Package</a>
+          <a href="#travel-tools">Travel Tools</a>
           <a href="#booking">Booking Form</a>
         </div>
       </nav>
@@ -221,6 +234,48 @@
       </div>
     </section>
 
+
+    <section id="travel-tools" style="margin-top:2rem">
+      <h2>Travel tools</h2>
+      <p class="small">Plan your trip with destination maps, local weather, currency conversion and our AI travel helper.</p>
+      <div class="tools-grid">
+        <article class="tool-card">
+          <h3>Explore destinations</h3>
+          <div id="travel-map" role="region" aria-label="Map of featured travel destinations">Map will appear here after Google Maps is configured.</div>
+          <p class="small" id="map-status" aria-live="polite">Map setup status will appear here.</p>
+        </article>
+        <article class="tool-card">
+          <h3>Destination weather</h3>
+          <label for="weather-city">Choose a destination</label>
+          <select id="weather-city">
+            <option value="Bali">Bali, Indonesia</option><option value="Zurich">Swiss Alps (Zurich)</option>
+            <option value="Kyoto">Kyoto, Japan</option><option value="Paris">Paris, France</option>
+          </select>
+          <button type="button" id="weather-button">Check weather</button>
+          <div class="tool-output" id="weather-result" role="status" aria-live="polite">Choose a destination to see the latest forecast.</div>
+        </article>
+        <article class="tool-card">
+          <h3>Currency converter</h3>
+          <label for="currency-amount">Amount</label>
+          <input id="currency-amount" type="number" min="0.01" step="0.01" value="1000">
+          <div class="inline-fields">
+            <div><label for="currency-from">From</label><select id="currency-from"><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>IDR</option><option>CHF</option></select></div>
+            <div><label for="currency-to">To</label><select id="currency-to"><option>USD</option><option>INR</option><option>EUR</option><option>GBP</option><option>JPY</option><option>IDR</option><option>CHF</option></select></div>
+          </div>
+          <button type="button" id="convert-button">Convert currency</button>
+          <div class="tool-output" id="currency-result" role="status" aria-live="polite">Rates are indicative and may differ from your bank or card provider.</div>
+        </article>
+        <article class="tool-card">
+          <h3>AI travel assistant</h3>
+          <p class="small">Ask about destinations, itineraries, packages or travel preparation.</p>
+          <div class="chat-log" id="chat-log" role="log" aria-live="polite"><div class="chat-line"><strong>SITA AI:</strong> Hello! Where would you like to travel?</div></div>
+          <label for="chat-message">Your question</label>
+          <input id="chat-message" type="text" maxlength="1200" placeholder="Suggest a 5-day trip to Bali...">
+          <button type="button" id="chat-send">Ask SITA AI</button>
+        </article>
+      </div>
+    </section>
+
     <section id="booking" class="booking-layout">
       <div>
         <h2>Booking Form</h2>
@@ -297,6 +352,136 @@
   </main>
 
   <script>
+
+    // Weather: Open-Meteo public forecast endpoint; no API key needed for this demo.
+    const weatherPlaces = {
+      Bali: { latitude: -8.65, longitude: 115.2167, label: "Bali, Indonesia" },
+      Zurich: { latitude: 47.3769, longitude: 8.5417, label: "Zurich, Switzerland (Swiss Alps)" },
+      Kyoto: { latitude: 35.0116, longitude: 135.7681, label: "Kyoto, Japan" },
+      Paris: { latitude: 48.8566, longitude: 2.3522, label: "Paris, France" }
+    };
+    document.getElementById("weather-button").addEventListener("click", async () => {
+      const place = weatherPlaces[document.getElementById("weather-city").value];
+      const output = document.getElementById("weather-result");
+      output.textContent = "Loading latest weather...";
+      try {
+        const url = new URL("https://api.open-meteo.com/v1/forecast");
+        url.search = new URLSearchParams({
+          latitude: place.latitude, longitude: place.longitude,
+          current: "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m",
+          daily: "temperature_2m_max,temperature_2m_min",
+          timezone: "auto", forecast_days: "1"
+        });
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("Weather service unavailable");
+        const data = await response.json();
+        const current = data.current;
+        output.textContent = place.label + "\nTemperature: " + current.temperature_2m + "°C (feels like " +
+          current.apparent_temperature + "°C)\nHumidity: " + current.relative_humidity_2m +
+          "% · Wind: " + current.wind_speed_10m + " km/h\nToday's range: " +
+          data.daily.temperature_2m_min[0] + "°C to " + data.daily.temperature_2m_max[0] +
+          "°C\nUpdated: " + current.time + " (local destination time).";
+      } catch (error) { output.textContent = "Could not load weather right now. Please try again."; }
+    });
+
+    // Frankfurter exchange rates; rates are indicative, not a payment quote.
+    document.getElementById("convert-button").addEventListener("click", async () => {
+      const amount = Number(document.getElementById("currency-amount").value);
+      const from = document.getElementById("currency-from").value;
+      const to = document.getElementById("currency-to").value;
+      const output = document.getElementById("currency-result");
+      if (!Number.isFinite(amount) || amount <= 0) { output.textContent = "Enter an amount greater than zero."; return; }
+      output.textContent = "Loading exchange rate...";
+      try {
+        const response = await fetch("https://api.frankfurter.dev/v1/latest?base=" +
+          encodeURIComponent(from) + "&symbols=" + encodeURIComponent(to));
+        if (!response.ok) throw new Error("Exchange rate service unavailable");
+        const data = await response.json();
+        const rate = data.rates?.[to];
+        if (!rate) throw new Error("Rate unavailable");
+        output.textContent = amount.toLocaleString() + " " + from + " ≈ " +
+          (amount * rate).toLocaleString(undefined, { maximumFractionDigits: 2 }) + " " + to +
+          "\nRate date: " + data.date + ". Actual bank/card rates may differ.";
+      } catch (error) { output.textContent = "Could not load this exchange rate. Please try again."; }
+    });
+
+    // Gemini runs only on the server. The API key is never sent to this page.
+    const chatLog = document.getElementById("chat-log");
+    function addChatLine(label, message) {
+      const line = document.createElement("div");
+      line.className = "chat-line";
+      const strong = document.createElement("strong");
+      strong.textContent = label + ": ";
+      line.append(strong, document.createTextNode(message));
+      chatLog.append(line);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+    async function askSitaAssistant() {
+      const input = document.getElementById("chat-message");
+      const message = input.value.trim();
+      if (!message) return;
+      input.value = "";
+      addChatLine("You", message);
+      addChatLine("SITA AI", "Thinking...");
+      const pending = chatLog.lastElementChild;
+      document.getElementById("chat-send").disabled = true;
+      try {
+        const response = await fetch("/api/gemini", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message })
+        });
+        const data = await response.json();
+        pending.textContent = "";
+        const label = document.createElement("strong");
+        label.textContent = "SITA AI: ";
+        pending.append(label, document.createTextNode(data.answer || data.error || "The assistant is unavailable."));
+      } catch (error) {
+        pending.textContent = "SITA AI: The assistant could not connect. Please try again later.";
+      } finally { document.getElementById("chat-send").disabled = false; chatLog.scrollTop = chatLog.scrollHeight; }
+    }
+    document.getElementById("chat-send").addEventListener("click", askSitaAssistant);
+    document.getElementById("chat-message").addEventListener("keydown", event => {
+      if (event.key === "Enter") askSitaAssistant();
+    });
+
+    // Google Maps: the public browser key is fetched from a server config endpoint.
+    async function initSitaMap() {
+      const mapNode = document.getElementById("travel-map");
+      const status = document.getElementById("map-status");
+      try {
+        const configResponse = await fetch("/api/config");
+        const config = await configResponse.json();
+        if (!config.googleMapsBrowserKey) {
+          status.textContent = "Google Maps key not configured yet. Add GOOGLE_MAPS_BROWSER_KEY in Vercel.";
+          mapNode.textContent = "Map preview requires a restricted Google Maps browser key.";
+          return;
+        }
+        window.sitaMapReady = function () {
+          const map = new google.maps.Map(mapNode, {
+            center: { lat: 25, lng: 45 }, zoom: 2,
+            mapTypeControl: false, streetViewControl: false
+          });
+          const locations = [
+            { title: "Bali, Indonesia", position: { lat: -8.65, lng: 115.2167 } },
+            { title: "Swiss Alps", position: { lat: 46.8182, lng: 8.2275 } },
+            { title: "Kyoto, Japan", position: { lat: 35.0116, lng: 135.7681 } },
+            { title: "Paris, France", position: { lat: 48.8566, lng: 2.3522 } }
+          ];
+          locations.forEach(place => new google.maps.Marker({ map, position: place.position, title: place.title }));
+          status.textContent = "Map loaded. Select a marker to explore a featured destination.";
+        };
+        const script = document.createElement("script");
+        script.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(config.googleMapsBrowserKey) + "&callback=sitaMapReady";
+        script.async = true; script.defer = true;
+        script.onerror = () => { status.textContent = "Google Maps could not load. Check your key, billing and API restrictions."; };
+        document.head.append(script);
+      } catch (error) {
+        status.textContent = "Maps configuration endpoint unavailable. Deploy this project to Vercel and configure its key.";
+      }
+    }
+    initSitaMap();
+
+
     document.getElementById('year').textContent = new Date().getFullYear();
 
     // Mobile navigation: open/close the menu and close it after a section is selected.
@@ -346,58 +531,46 @@
       return 'SITA-' + Date.now().toString(36).toUpperCase();
     }
 
-    function submitBooking(event) {
+    async function submitBooking(event) {
       event.preventDefault();
-
       const form = event.target;
       if (!form.reportValidity()) return;
-
       const data = new FormData(form);
       const booking = {
-        reference: createBookingReference(),
         name: String(data.get('name') || '').trim(),
         email: String(data.get('email') || '').trim(),
         package: String(data.get('package') || ''),
         date: String(data.get('date') || ''),
         extras: data.getAll('extras'),
-        notes: String(data.get('notes') || '').trim(),
-        createdAt: new Date().toISOString()
+        notes: String(data.get('notes') || '').trim()
       };
-
-      // This demo stores requests in this browser only; it does not send them to a server.
-      let savedLocally = false;
-      try {
-        const existing = JSON.parse(localStorage.getItem('sitaBookings') || '[]');
-        const bookings = Array.isArray(existing) ? existing : [];
-        bookings.push(booking);
-        localStorage.setItem('sitaBookings', JSON.stringify(bookings));
-        savedLocally = true;
-      } catch (error) {
-        console.warn('This browser could not save the booking locally.', error);
-      }
-
       const confirmation = document.getElementById('confirmation');
-      confirmation.replaceChildren();
-
-      const heading = document.createElement('strong');
-      heading.textContent = 'Thank you, ' + booking.name + '!';
-      const message = document.createElement('p');
-      message.textContent = 'Your request for ' + booking.package + ' on ' + booking.date +
-        ' has been prepared. Reference: ' + booking.reference + '.';
-      const storageNote = document.createElement('p');
-      storageNote.className = 'small';
-      storageNote.textContent = savedLocally
-        ? 'This request is saved in this browser on this device only. It has not been sent to SITA or stored on an online server.'
-        : 'This browser could not save the request. Please contact us directly to complete your booking.';
-      const contact = document.createElement('p');
-      contact.className = 'small';
-      contact.textContent = 'Contact: +91 9381228259 · manas14srivastava04@gmail.com';
-
-      confirmation.append(heading, message, storageNote, contact);
-      confirmation.style.display = 'block';
-      confirmation.focus();
-      form.reset();
-      dateInput.min = localToday;
+      confirmation.textContent = "Sending your booking request...";
+      confirmation.style.display = "block";
+      try {
+        const response = await fetch("/api/bookings", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(booking)
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Booking email could not be sent.");
+        confirmation.replaceChildren();
+        const heading = document.createElement("strong");
+        heading.textContent = "Thank you, " + booking.name + "!";
+        const message = document.createElement("p");
+        message.textContent = result.message + " Reference: " + result.reference + ".";
+        const contact = document.createElement("p");
+        contact.className = "small";
+        contact.textContent = "For urgent help: +91 9381228259 · manas14srivastava04@gmail.com";
+        confirmation.append(heading, message, contact);
+        confirmation.focus();
+        form.reset();
+        dateInput.min = localToday;
+      } catch (error) {
+        confirmation.textContent = "Your request was NOT emailed or confirmed: " + error.message +
+          " Please contact SITA at +91 9381228259 or manas14srivastava04@gmail.com.";
+        confirmation.focus();
+      }
     }
   </script>
 </body>
